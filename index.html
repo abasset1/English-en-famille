@@ -577,14 +577,15 @@ function camStart(kind,topic){var seq;
   else if(kind==='REV')seq=[0,0,0,0,0,0,0,0].map(function(){return 'REV'});
   else if(kind==='W')seq=['W','W'];
   else if(kind==='GR')seq=['GR','GR','GR','GR','GR'];
+  else if(kind==='daily')seq=planDaily(!!topic);
   else seq=[kind,kind,kind,kind,kind];
-  G={kind:'cam',mode:kind,topic:topic,seq:seq,i:0,sc:{L:0,R:0,S:0,V:0,W:0,REV:0},q:null,ans:null,picked:[],sel:null,help:false,done:false,freeDone:false,freeText:'',keys:{}};G.q=camGenU(seq[0]);render();window.scrollTo(0,0);camAutoSay()}
-function camGenU(sk,want){var q,tries=0;do{q=camGen(sk,want);tries++}while(G&&G.keys&&G.keys[q.key]&&tries<40);if(G&&G.keys)G.keys[q.key]=1;return q}
+  G={kind:'cam',mode:kind,topic:topic,parent:kind==='daily'?!!topic:null,readyBefore:kind==='daily'?readiness():null,seq:seq,i:0,sc:{L:0,R:0,S:0,V:0,W:0,REV:0},q:null,ans:null,picked:[],sel:null,help:false,done:false,freeDone:false,freeText:'',keys:{}};G.q=camGenU(seq[0]);render();window.scrollTo(0,0);camAutoSay()}
+function camGenU(sk,want){if(sk&&typeof sk==='object'){if(sk.t!=null)G.topic=sk.t;sk=sk.sk}var q,tries=0;do{q=camGen(sk,want);tries++}while(G&&G.keys&&G.keys[q.key]&&tries<40);if(G&&G.keys)G.keys[q.key]=1;return q}
 function camAutoSay(){var q=G&&G.q;if(G&&G.kind==='cam'&&q&&q.audio&&hasAudio())setTimeout(function(){speak(q.audio)},300)}
 function camRecord(ok){var q=G.q,c=camS();G.ans={ok:ok};var k=q.sk==='REV'||q.sk==='V'?q.sk:q.sk;if(ok)G.sc[k]=(G.sc[k]||0)+1;trackMiss(q,ok);if(q.sk==='V'||q.sk==='REV'){if(ok)c.m[q.word]=(c.m[q.word]||0)+1}else{var hh=c.h[LV.id];hh[q.sk].push(ok?1:0);if(hh[q.sk].length>30)hh[q.sk]=hh[q.sk].slice(-30)}saveLocal();if(q.type!=='speak'&&q.type!=='free')speak(ok?rnd(['Well done!','Yes! Great!','Very good!']):'Oh no! Try the next one.')}
 function camNext(){G.i++;G.ans=null;G.picked=[];G.sel=null;G.help=false;G.freeDone=false;G.freeText='';if(G.i>=G.seq.length){G.done=true;camFinish()}else{G.q=camGenU(G.seq[G.i]);camAutoSay()}render();window.scrollTo(0,0)}
 function giveStar(){if(S.week!==isoWeek(new Date()))return null;var who=camWho();if(S.stars[who.id]&&!S.stars[who.id][todayIdx()]){S.stars[who.id][todayIdx()]=1;return who.name}return null}
-function camFinish(){var c=camS(),tot=0;for(var k in G.sc)tot+=G.sc[k];if(G.mode==='mock'){var m={lv:LV.id,d:new Date().toLocaleDateString('fr-FR'),L:Math.max(1,G.sc.L),R:Math.max(1,G.sc.R),S:Math.max(1,G.sc.S)};if(LV.kind==='ms'){m.L=Math.max(1,Math.round(G.sc.L*5/6));m.R=Math.max(1,Math.round(G.sc.R*5/6));m.S=Math.max(1,Math.round(G.sc.S*5/3))}c.mocks.push(m);if(c.mocks.length>40)c.mocks=c.mocks.slice(-40)}var good=G.mode==='mock'||tot>=Math.ceil(G.seq.length*0.6);if(good)G.starGiven=giveStar();persist();speak(good?'Great job!':'Good try!')}
+function camFinish(){var c=camS(),tot=0;for(var k in G.sc)tot+=G.sc[k];if(G.mode==='mock'){var m={lv:LV.id,d:new Date().toLocaleDateString('fr-FR'),L:Math.max(1,G.sc.L),R:Math.max(1,G.sc.R),S:Math.max(1,G.sc.S)};if(LV.kind==='ms'){m.L=Math.max(1,Math.round(G.sc.L*5/6));m.R=Math.max(1,Math.round(G.sc.R*5/6));m.S=Math.max(1,Math.round(G.sc.S*5/3))}c.mocks.push(m);if(c.mocks.length>40)c.mocks=c.mocks.slice(-40)}if(G.mode==='daily'){c.days=c.days||[];var dk=dateKey();if(!c.days.some(function(x){return x.d===dk&&x.lv===LV.id}))c.days.push({d:dk,w:isoWeek(new Date()),lv:LV.id});if(c.days.length>400)c.days=c.days.slice(-400);G.readyAfter=readiness()}var good=G.mode==='mock'||G.mode==='daily'||tot>=Math.ceil(G.seq.length*0.6);if(good)G.starGiven=giveStar();persist();speak(good?'Great job!':'Good try!')}
 
 // ----- real exam mode -----
 var examTimer=null;
@@ -596,7 +597,7 @@ function fmtClock(ms){var s=Math.ceil(ms/1000),m=Math.floor(s/60);s=s%60;return 
 function examNextItem(){var p=G.papers[G.pi];G.ii++;G.plays=0;G.picked=[];G.sel=null;G.freeText='';G.freeDone=false;if(G.ii>=p.items.length){examEndPaper();return}render();window.scrollTo(0,0)}
 function examEndPaper(){stopExamTimer();G.phase='paperEnd';render();window.scrollTo(0,0)}
 function examNextPaper(){G.pi++;if(G.pi>=G.papers.length){examFinish();return}G.phase='intro';render();window.scrollTo(0,0)}
-function examFinish(){var c=camS(),hh=c.h[LV.id],tot=0,ok=0;G.papers.forEach(function(p){p.c=0;p.items.forEach(function(it){it.ok=evalQ(it.q,it.resp);if(it.ok)p.c++;var sk=it.q.sk==='W'?'W':p.sk;hh[sk].push(it.ok?1:0);if(hh[sk].length>30)hh[sk]=hh[sk].slice(-30);trackMiss(it.q,it.ok)});p.pct=p.c/p.items.length;tot+=p.items.length;ok+=p.c});G.pct=ok/tot;c.exams.push({lv:LV.id,d:new Date().toLocaleDateString('fr-FR'),pct:G.pct,papers:G.papers.map(function(p){return {n:p.name,c:p.c,t:p.items.length}})});if(c.exams.length>30)c.exams=c.exams.slice(-30);G.phase='done';G.starGiven=giveStar();persist();speak('The exam is finished. Well done!');render();window.scrollTo(0,0)}
+function examFinish(){var c=camS(),hh=c.h[LV.id],tot=0,ok=0;G.papers.forEach(function(p){p.c=0;p.items.forEach(function(it){it.ok=evalQ(it.q,it.resp);if(it.ok)p.c++;var sk=it.q.sk==='W'?'W':p.sk;hh[sk].push(it.ok?1:0);if(hh[sk].length>30)hh[sk]=hh[sk].slice(-30);trackMiss(it.q,it.ok)});p.pct=p.c/p.items.length;tot+=p.items.length;ok+=p.c});G.pct=ok/tot;c.exams.push({lv:LV.id,at:(c.days||[]).filter(function(x){return x.lv===LV.id}).length,d:new Date().toLocaleDateString('fr-FR'),pct:G.pct,papers:G.papers.map(function(p){return {n:p.name,c:p.c,t:p.items.length}})});if(c.exams.length>30)c.exams=c.exams.slice(-30);G.phase='done';G.starGiven=giveStar();persist();speak('The exam is finished. Well done!');render();window.scrollTo(0,0)}
 function examRespond(r,advance){var it=examCur();if(!it)return;it.resp=r;if(advance)examNextItem();else render()}
 
 // ----- rendering -----
@@ -673,6 +674,7 @@ function rCam(){
   var ms=LV.kind==='ms',mocks=c.mocks.filter(function(m){return (m.lv||'starters')===LV.id}),exams=c.exams.filter(function(e){return e.lv===LV.id}),bandC=['blue','teal','coral','sun','blue'][c.lv];
   var h='<div class="chips">'+CAM_LEVELS.map(function(l,i){return '<button class="chip'+(i===c.lv?' on':'')+'" data-act="cam-lv" data-i="'+i+'">'+(i+1)+'. '+esc(l.short)+(levelOk(l.id)?' ✓':'')+'</button>'}).join('')+'</div>';
   if(c.lv>0){var prev=CAM_LEVELS[c.lv-1];if(!levelOk(prev.id))h+='<div class="banner"><span style="font-size:14px;font-weight:700">Conseil : validez d’abord '+esc(prev.short)+' (12/15 à l’examen blanc ou 75 % à l’examen réel). Vous pouvez quand même vous entraîner ici.</span></div>'}
+  h+=rAutoCard(false);
   h+='<div class="card c-'+(bandC==='sun'?'sun':bandC)+'"><div class="band '+bandC+'"><div class="d">'+esc(LV.name)+'</div><div class="f">Cambridge English · niveau '+(c.lv+1)+' sur 5 · CECRL '+esc(LV.cefr)+'</div></div>';
   h+='<div class="row between" style="margin-bottom:10px"><div><div class="label">Candidat</div><div class="fred" style="font-size:22px;color:'+who.color+'">'+esc(who.name)+'</div></div><button class="btn ghost" data-act="cam-who" style="padding:10px 12px;font-size:13px">Changer</button></div>';
   var SKN={L:['Listening','Écouter'],R:[ms?'Reading':'Reading & Writing',ms?'Lire':'Lire et écrire'],W:['Writing','Écrire'],S:['Speaking','Parler']};
@@ -713,6 +715,7 @@ function rCamSession(){
   var h='<div class="row between"><button class="btn ghost" data-act="cam-home" style="padding:10px 14px">← '+esc(LV.short)+'</button><span class="label">'+(G.done?'Résultats':'Question '+(G.i+1)+' / '+G.seq.length)+'</span></div>';
   if(G.done){
     var tot=0;for(var k in G.sc)tot+=G.sc[k];
+    if(G.mode==='daily'){var rb=Math.round(G.readyBefore*100),ra=Math.round(G.readyAfter*100);h+='<div class="card c-blue" style="text-align:center"><div class="big-prompt">Séance du jour terminée !</div><div class="total" style="margin-top:10px">'+tot+' / '+G.seq.length+'</div><p style="font-weight:800;margin:10px 0 0">Prêt pour '+esc(LV.short)+' : '+rb+' % → '+ra+' %'+(ra>rb?' 📈':'')+'</p>'+(G.starGiven?'<p style="font-weight:800;color:var(--sunInk)">⭐ Une étoile pour '+esc(G.starGiven)+' aujourd\u2019hui !</p>':'')+'</div>';var ad=advise();h+='<div class="card c-teal"><b>'+esc(ad.title)+'</b><p style="margin:6px 0 0;font-size:14px;font-weight:700">'+esc(ad.text)+'</p>'+(ad.btn?'<button class="btn '+(ad.state==='ready'?'sun':'teal')+' full" style="margin-top:10px" data-act="'+ad.btn[0]+'"'+(ad.btn[1]!=null?' data-i="'+ad.btn[1]+'"':'')+'>'+esc(ad.btn[2])+'</button>':'')+'</div><button class="btn ghost full" data-act="cam-home">Retour au parcours</button>';return h}
     h+='<div class="card c-blue" style="text-align:center"><div class="big-prompt">'+(G.mode==='mock'?'Examen blanc '+esc(LV.short)+' terminé !':'Well done!')+'</div>';
     if(G.mode==='mock'){var m=camS().mocks[camS().mocks.length-1],T2=m.L+m.R+m.S;h+='<div class="stack" style="margin-top:12px;text-align:left">'+[['🎧 Listening',m.L],['📖 Reading'+(LV.kind==='ms'?'':' & Writing'),m.R],['🗣️ Speaking',m.S]].map(function(x){return '<div class="row between"><b>'+x[0]+'</b>'+shieldRow(x[1])+'</div>'}).join('')+'</div><div class="total" style="margin-top:12px">'+T2+' / 15</div><p style="font-weight:700">'+(T2>=12?'Très bon niveau ! Essayez l’examen en conditions réelles.':T2>=9?'C’est bien parti ! Continuez sur les épreuves les plus faibles.':'Encore un peu d’entraînement.')+'</p>'}
     else h+='<div class="total" style="margin-top:10px">'+tot+' / '+G.seq.length+'</div>';
@@ -720,7 +723,7 @@ function rCamSession(){
     h+='<div class="grid2" style="margin-top:12px"><button class="btn blue" data-act="cam-again">Recommencer</button><button class="btn ghost" data-act="cam-home">Menu</button></div></div>';
     return h;
   }
-  h+='<div class="label">'+(label[q.sk]||'')+' · '+esc(LV.short)+'</div><div class="fred" style="font-size:19px">'+esc(q.title)+'</div>';
+  var si=G.seq[G.i];h+='<div class="label">'+(si&&typeof si==='object'?(G.mode==='daily'?'Séance du jour · ':'')+esc(si.lab):(label[q.sk]||''))+' · '+esc(LV.short)+'</div><div class="fred" style="font-size:19px">'+esc(q.title)+'</div>';
   h+=renderQ(q,{ans:G.ans,picked:G.picked,sel:G.sel,help:G.help,exam:false});
   if(G.ans){
     if(['speak','write','colour','free'].indexOf(q.type)<0)h+='<div class="card '+(G.ans.ok?'ok':'ko')+'" style="text-align:center;font-weight:800">'+(G.ans.ok?'✓ Well done!':'✗ Pas cette fois')+((q.def||q.type==='mc')&&!G.ans.ok?' · bonne réponse : <b>'+esc(q.type==='mc'?q.choices[q.ans]:q.choices[q.ans])+'</b>':'')+'</div>';
@@ -744,6 +747,7 @@ function rExam(){
     h+='<div class="card"><div class="stack">'+G.papers.map(function(pp){return '<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><div><b>'+esc(pp.name)+'</b><div class="muted" style="font-size:12px;font-weight:700">'+pp.c+' / '+pp.items.length+' bonnes réponses</div></div>'+(ms?pctBar(pp.pct):shieldRow(Math.max(1,Math.round(pp.pct*5))))+'</div>'}).join('')+'</div>';
     h+='<p style="font-weight:700;margin:12px 0 0">'+(G.pct>=0.75?'Excellent ! Ce niveau semble acquis : vous pouvez envisager l’inscription à l’examen officiel, ou passer au niveau suivant.':G.pct>=0.6?'Bon résultat. Retravaillez les épreuves les plus faibles avant de vous inscrire.':'Pas encore. Continuez l’entraînement par épreuve, puis réessayez.')+'</p><p class="muted" style="font-size:12px;font-weight:600;margin:6px 0 0">Score indicatif de l’app, pas une note Cambridge officielle.</p></div>';
     if(G.starGiven)h+='<p style="font-weight:800;color:var(--sunInk);text-align:center">⭐ Une étoile pour '+esc(G.starGiven)+' aujourd’hui !</p>';
+    var adv=advise();h+='<div class="card c-teal"><b>'+esc(adv.title)+'</b><p style="margin:6px 0 0;font-size:14px;font-weight:700">'+esc(adv.text)+'</p>'+(adv.btn&&adv.state==='passed'?'<button class="btn teal full" style="margin-top:10px" data-act="'+adv.btn[0]+'" data-i="'+adv.btn[1]+'">'+esc(adv.btn[2])+'</button>':'')+'</div>';
     var wrong=[];G.papers.forEach(function(pp){pp.items.forEach(function(it){if(!it.ok&&['speak','free'].indexOf(it.q.type)<0)wrong.push(it)})});
     if(wrong.length)h+='<details open><summary>À revoir ('+wrong.length+')</summary><div class="stack">'+wrong.slice(0,40).map(function(it){var q=it.q,good=q.type==='write'?q.show:q.type==='colour'?q.text:q.type==='letters'?q.word:q.type==='tick'||q.type==='count'?(q.ans?'yes / ✓':'no / ✗'):q.type==='pick'?q.choices[q.ans].w:q.type==='pickword'?q.choices[q.ans].w:q.choices[q.ans];var ctx=q.question||q.sentence||q.transcript||q.text||'';return '<div style="border-top:1px solid var(--line);padding-top:6px;font-size:14px"><div class="muted" style="font-weight:700;white-space:pre-line">'+esc(ctx).slice(0,220)+'</div><div style="font-weight:800;color:var(--teal)">→ '+esc(good)+'</div>'+(q.rule&&FICHES[q.rule]?'<button class="chip" style="margin-top:6px" data-act="fiche" data-id="'+q.rule+'">📘 '+esc(FICHES[q.rule].t)+'</button>':'')+'</div>'}).join('')+'</div></details>';
     h+='<div class="grid2"><button class="btn blue" data-act="ex-start">Recommencer</button><button class="btn ghost" data-act="cam-home">Menu</button></div>';
@@ -771,6 +775,60 @@ function rExam(){
   return h;
 }
 
+// ---------- adaptive daily path ----------
+var SK_LAB={L:'🎧 Listening',R:'📖 Reading',S:'🗣️ Speaking',W:'✍️ Writing'};
+function skillN(sk){return (camS().h[LV.id][sk]||[]).length}
+function readiness(){
+  var c=camS(),sks=LV.skills,tot=0;
+  sks.forEach(function(sk){var a=skillAcc(sk),n=skillN(sk),need=sk==='W'?4:10;tot+=(a==null?0:Math.min(1,a/0.75))*Math.min(1,n/need)});
+  var sc=tot/sks.length;
+  if(LV.kind==='yle'){var v=vocabStats();var vs=Math.min(1,(v.ok/v.n)/0.7);return 0.75*sc+0.25*vs}
+  return sc;
+}
+function weakest(sks){var best=null,bv=2;sks.forEach(function(sk){var a=skillAcc(sk);var v=a==null?-1:a;if(v<bv){bv=v;best=sk}});return best}
+function lastExam(){var e=camS().exams.filter(function(x){return x.lv===LV.id});return e[e.length-1]||null}
+function weekSessions(){var c=camS(),wk=isoWeek(new Date());return (c.days||[]).filter(function(d){return d.w===wk&&d.lv===LV.id}).length}
+function sessionsSinceExam(){var c=camS(),le=lastExam(),n=(c.days||[]).filter(function(d){return d.lv===LV.id}).length;return le?n-(le.at||0):n}
+function advise(){
+  var r=readiness(),le=lastExam(),best=bestExam(LV.id),c=camS(),next=CAM_LEVELS[c.lv+1];
+  if(best>=0.75)return {state:'passed',title:'Niveau '+LV.short+' validé 🎉',text:'Excellent ! Dernière étape avant l’examen officiel : faites les sujets officiels gratuits en conditions réelles (liens plus bas), puis inscrivez-vous dans un centre agréé.'+(next?' Vous pouvez aussi commencer '+next.short+' dès maintenant.':''),btn:next?['cam-lv',c.lv+1,'Commencer '+next.short+' →']:null};
+  if(r>=0.9&&(!le||sessionsSinceExam()>=4))return {state:'ready',title:'Prêt pour l’épreuve ! 🎯',text:'Les résultats sont solides sur toutes les épreuves. Passez l’examen '+LV.short+' en conditions réelles : il vous dira si vous êtes prêt pour le vrai.',btn:['ex-start',null,'Passer l’examen en conditions réelles']};
+  if(le&&le.pct<0.75){var w=le.papers.slice().sort(function(a,b){return a.c/a.t-b.c/b.t})[0];var left=Math.max(0,4-sessionsSinceExam());return {state:'retry',title:le.pct>=0.6?'Presque ! 💪':'On continue 💪',text:'Dernier examen réel : '+Math.round(le.pct*100)+' %. Point faible : '+w.n+'. Les séances du jour vont le cibler.'+(left?' Nouvel examen proposé après '+left+' séance'+(left>1?'s':'')+'.':''),btn:null}}
+  return {state:'train',title:'En route vers '+LV.short,text:'Une séance par jour suffit : l’app choisit les exercices selon les points faibles et propose l’examen quand vous êtes prêts.',btn:null};
+}
+function planDaily(parent){
+  var c=camS(),items=[],yle=LV.kind==='yle';
+  if(yle){var mw=Object.keys(c.miss).filter(function(w){return CAM_EMO[w]});for(var i=0;i<Math.min(2,mw.length);i++)items.push({sk:'REV',lab:'🔁 Révision des mots ratés'})}
+  var rm=c.rmiss||{},rules=Object.keys(rm).filter(function(k){return ruleRows(k).length&&FICHES[k]}).sort(function(a,b){return rm[b]-rm[a]});
+  var lvRules=ficheIds(c.lv),levelRule=rules.filter(function(k){return lvRules.indexOf(k)>=0})[0]||rules[0];
+  if(levelRule){items.push({sk:'GR',t:levelRule,lab:'📘 Grammaire : '+FICHES[levelRule].t});items.push({sk:'GR',t:levelRule,lab:'📘 Grammaire : '+FICHES[levelRule].t})}
+  if(yle){var cand=[];CAM_TOPICS.forEach(function(t,i){var st=vocabStats(i),r=st.ok/st.n;if(r<1&&t.items.length>=3)cand.push([r,i])});cand.sort(function(a,b){return a[0]-b[0]});var best=cand.length?rnd(cand.slice(0,3))[1]:-1;if(best>=0)for(var j=0;j<3;j++)items.push({sk:'V',t:best,lab:'📚 Vocabulaire : '+CAM_TOPICS[best].en})}
+  var sks=LV.skills.filter(function(sk){return parent||(sk!=='S'&&sk!=='W')});
+  var writeToday=parent&&LV.skills.indexOf('W')>=0&&((c.days||[]).length%2===0);
+  sks=sks.filter(function(sk){return sk!=='W'});
+  var room=Math.max(5,12-items.length-(writeToday?1:0)),wts=sks.map(function(sk){var a=skillAcc(sk);var w=a==null?1:Math.max(0.15,1-a);if(sk==='S')w=Math.min(w,0.5);return w}),sum=wts.reduce(function(a,b){return a+b},0);
+  var alloc=sks.map(function(sk,i){return Math.max(1,Math.round(room*wts[i]/sum))});
+  var si=sks.indexOf('S');if(si>=0)alloc[si]=Math.min(alloc[si],2);
+  var tot=alloc.reduce(function(a,b){return a+b},0),wk=weakest(sks.filter(function(x){return x!=='S'}))||sks[0];
+  while(tot<room){alloc[sks.indexOf(wk)]++;tot++}
+  while(tot>room){var mx=alloc.indexOf(Math.max.apply(null,alloc));alloc[mx]--;tot--}
+  var order=['L','R','S'];order.forEach(function(sk){var k=sks.indexOf(sk);if(k<0)return;for(var n=0;n<alloc[k];n++)items.push({sk:sk,lab:SK_LAB[sk]+(sk===wk?' · point faible':'')})});
+  if(writeToday)items.push({sk:'W',lab:'✍️ Writing'});
+  return items;
+}
+function dailySummary(items){var m={};items.forEach(function(it){var k=it.lab.replace(' · point faible','');m[k]=(m[k]||0)+1});return Object.keys(m).map(function(k){return k+(m[k]>1?' ×'+m[k]:'')})}
+function rAutoCard(compact){
+  var c=camS(),r=readiness(),a=advise(),who=camWho(),ws=weekSessions(),pct=Math.round(r*100);
+  var h='<div class="card" style="border-color:var(--ink);border-width:3px"><div class="row between"><div><div class="label">Parcours auto · '+esc(who.name)+'</div><div class="fred" style="font-size:22px">'+esc(a.title)+'</div></div><div style="text-align:right"><div class="total" style="font-size:30px">'+pct+'%</div><div class="label">prêt pour '+esc(LV.short)+'</div></div></div>';
+  h+='<div class="bar" style="margin:10px 0"><i style="width:'+pct+'%;background:'+(a.state==='passed'?'var(--teal)':a.state==='ready'?'var(--sun)':'var(--blue)')+'"></i></div>';
+  h+='<p style="margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.45">'+esc(a.text)+'</p>';
+  if(a.btn)h+=compact?'<button class="btn '+(a.state==='ready'?'sun':'teal')+' full" style="margin-bottom:10px" data-act="tab" data-tab="cambridge">'+esc(a.btn[2])+'</button>':'<button class="btn '+(a.state==='ready'?'sun':'teal')+' full" style="margin-bottom:10px" data-act="'+a.btn[0]+'"'+(a.btn[1]!=null?' data-i="'+a.btn[1]+'"':'')+'>'+esc(a.btn[2])+'</button>';
+  if(!compact){var plan=planDaily(true);h+='<div class="label" style="margin-bottom:6px">Séance du jour · environ 12 minutes</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">'+dailySummary(plan).map(function(s){return '<span class="chip" style="min-height:0;padding:5px 10px;font-size:12px">'+esc(s)+'</span>'}).join('')+'</div>'}
+  h+='<div class="grid2"><button class="btn blue" data-act="daily-go" data-p="1">▶ Avec un parent</button><button class="btn ghost" data-act="daily-go" data-p="0">▶ En autonomie</button></div>';
+  h+='<div class="label" style="margin-top:10px">'+ws+' séance'+(ws>1?'s':'')+' cette semaine · objectif 5</div></div>';
+  return h;
+}
+
 // ---------- view state ----------
 var TABS=[{id:'aujourdhui',l:'Aujourd’hui',i:'☀️'},{id:'mots',l:'Mots',i:'🔤'},{id:'jeux',l:'Jeux',i:'🎲'},{id:'etoiles',l:'Étoiles',i:'⭐'},{id:'cambridge',l:'Cambridge',i:'🎓'}];
 function curTab(){var h=(location.hash||'').replace('#','');return TABS.some(function(t){return t.id===h})?h:'aujourdhui'}
@@ -793,6 +851,7 @@ function rToday(){
     var dd=Math.ceil((new Date(new Date().getFullYear(),11,1)-new Date())/86400000);
     h+='<div class="card" style="border-color:#2E7D4F;background:#F2FAF4;display:flex;align-items:center;gap:12px"><span style="font-size:34px" aria-hidden="true">🎄</span><div><b>Le pack Noël arrive dans '+dd+' jour'+(dd>1?'s':'')+' !</b><div class="muted" style="font-size:13px;font-weight:700">Calendrier de l\u2019Avent, mots, missions et questions de Noël</div></div></div>';
   }
+  camApplyLevel(camS().lv);h+=rAutoCard(true);
   h+='<div class="card c-'+D.c+'"><div class="band '+D.c+'"><div class="d">'+D.en+'</div><div class="f">'+D.fr+' · rituel du jour</div></div>';
   h+='<h2 style="font-size:24px">'+esc(D.t)+'</h2><p style="margin:6px 0 12px;font-size:15px;line-height:1.45">'+esc(D.d)+'</p><div class="stack">'+D.p.map(phraseBtn).join('')+'</div>';
   if(di===3)h+='<button class="btn blue full" style="margin-top:12px" data-act="tab" data-tab="jeux">Jouer au Memory</button>';
@@ -1011,7 +1070,7 @@ var ACT={
   'cam-topic':function(el){G={kind:'camvocab',topic:+el.dataset.i};render()},
   'cam-quiz':function(){camStart('V',G.topic)},
   'cam-go':function(el){camStart(el.dataset.k)},
-  'cam-again':function(){camStart(G.mode,G.topic)},
+  'cam-again':function(){camStart(G.mode,G.mode==='daily'?G.parent:G.topic)},
   'cam-say':function(){if(G&&G.q&&G.q.audio)speak(G.q.audio)},
   'cq-pick':function(el){var i=+el.dataset.i;if(G&&G.kind==='exam'){examRespond(i,false);return}if(!G||G.ans)return;camRecord(i===G.q.ans);G.ans.pick=i;render()},
   'cq-yn':function(el){var v=el.dataset.v==='1';if(G&&G.kind==='exam'){examRespond(v,false);return}if(!G||G.ans)return;camRecord(v===G.q.ans);G.ans.v=v;render()},
@@ -1026,6 +1085,7 @@ var ACT={
   'cam-fiches':function(){G={kind:'fiches'};render();window.scrollTo(0,0)},
   fiche:function(el){modal={kind:'fiche',id:el.dataset.id};render()},
   'fiche-train':function(el){var id=el.dataset.id;modal=null;stopExamTimer();camStart('GR',id)},
+  'daily-go':function(el){var p=el.dataset.p==='1';stopExamTimer();modal=null;if(curTab()!=='cambridge'){lastTab='cambridge';location.hash='cambridge'}camApplyLevel(camS().lv);camStart('daily',p)},
   'ex-start':function(){examStart()},
   'ex-begin':function(){examBeginPaper()},
   'ex-play':function(){var it=examCur();if(!it||G.plays>=2)return;G.plays++;speak(it.q.audio);render()},
