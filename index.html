@@ -17,17 +17,21 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
-h1,h2,h3,.fred{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0}
+h1,h2,h3,.fred{font-family:var(--hfont,Fredoka),Fredoka,Nunito,sans-serif;font-weight:600;margin:0}
 #root{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 .top{padding:18px 18px 8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .top h1{font-size:26px;color:var(--coral)}
 .top .sub{font-size:13px;color:var(--muted);font-weight:700}
+.top.themed{color:#fff;border-radius:0 0 22px 22px;margin-bottom:6px;padding:16px 18px 14px}
+.top.themed h1{color:#fff;font-size:24px;line-height:1.15}
+.top.themed .sub{color:rgba(255,255,255,.88)}
+.top .deco{font-size:16px;letter-spacing:4px;margin-bottom:4px}
 main{flex:1;padding:8px 16px 110px;display:flex;flex-direction:column;gap:14px}
 .card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px}
 .card.c-coral{border-color:var(--coral)}.card.c-teal{border-color:var(--teal)}.card.c-blue{border-color:var(--blue)}.card.c-sun{border-color:#E0A12E}
 .band{margin:-16px -16px 12px;padding:12px 16px;border-radius:16px 16px 0 0;color:#fff}
 .band.coral{background:var(--coral)}.band.teal{background:var(--teal)}.band.blue{background:var(--blue)}.band.sun{background:var(--sun);color:var(--ink)}
-.band .d{font-family:Fredoka,sans-serif;font-size:28px;font-weight:600;line-height:1.1}
+.band .d{font-family:var(--hfont,Fredoka),Fredoka,sans-serif;font-size:28px;font-weight:600;line-height:1.1}
 .band .f{font-size:14px;font-weight:700}
 .label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .muted{color:var(--muted)}
@@ -586,7 +590,7 @@ function camStart(kind,topic){var seq;
   G={kind:'cam',mode:kind,topic:topic,parent:kind==='daily'?!!topic:null,readyBefore:kind==='daily'?readiness():null,seq:seq,i:0,sc:{L:0,R:0,S:0,V:0,W:0,REV:0},q:null,ans:null,picked:[],sel:null,help:false,done:false,freeDone:false,freeText:'',keys:{}};G.q=camGenU(seq[0]);render();window.scrollTo(0,0);camAutoSay()}
 function camGenU(sk,want){if(sk&&typeof sk==='object'){if(sk.t!=null)G.topic=sk.t;sk=sk.sk}var q,tries=0;do{q=camGen(sk,want);tries++}while(G&&G.keys&&G.keys[q.key]&&tries<40);if(G&&G.keys)G.keys[q.key]=1;return q}
 function camAutoSay(){var q=G&&G.q;if(G&&G.kind==='cam'&&q&&q.audio&&hasAudio())setTimeout(function(){speak(q.audio)},300)}
-function camRecord(ok){var q=G.q,c=camS();G.ans={ok:ok};var k=q.sk==='REV'||q.sk==='V'?q.sk:q.sk;if(ok)G.sc[k]=(G.sc[k]||0)+1;trackMiss(q,ok);if(q.sk==='V'||q.sk==='REV'){if(ok)c.m[q.word]=(c.m[q.word]||0)+1}else{var hh=c.h[LV.id];hh[q.sk].push(ok?1:0);if(hh[q.sk].length>30)hh[q.sk]=hh[q.sk].slice(-30)}saveLocal();if(q.type!=='speak'&&q.type!=='free')speak(ok?rnd(['Well done!','Yes! Great!','Very good!']):'Oh no! Try the next one.')}
+function camRecord(ok){var q=G.q,c=camS();G.ans={ok:ok,word:okWord()};var k=q.sk==='REV'||q.sk==='V'?q.sk:q.sk;if(ok)G.sc[k]=(G.sc[k]||0)+1;trackMiss(q,ok);if(q.sk==='V'||q.sk==='REV'){if(ok)c.m[q.word]=(c.m[q.word]||0)+1}else{var hh=c.h[LV.id];hh[q.sk].push(ok?1:0);if(hh[q.sk].length>30)hh[q.sk]=hh[q.sk].slice(-30)}saveLocal();if(q.type!=='speak'&&q.type!=='free')speak(ok?G.ans.word:'Oh no! Try the next one.')}
 function camNext(){G.i++;G.ans=null;G.picked=[];G.sel=null;G.help=false;G.freeDone=false;G.freeText='';if(G.i>=G.seq.length){G.done=true;camFinish()}else{G.q=camGenU(G.seq[G.i]);camAutoSay()}render();window.scrollTo(0,0)}
 function giveStar(){if(S.week!==isoWeek(new Date()))return null;var who=camWho();if(S.stars[who.id]&&!S.stars[who.id][todayIdx()]){S.stars[who.id][todayIdx()]=1;return who.name}return null}
 function camFinish(){var c=camS(),tot=0;for(var k in G.sc)tot+=G.sc[k];if(G.mode==='mock'){var m={lv:LV.id,d:new Date().toLocaleDateString('fr-FR'),L:Math.max(1,G.sc.L),R:Math.max(1,G.sc.R),S:Math.max(1,G.sc.S)};if(LV.kind==='ms'){m.L=Math.max(1,Math.round(G.sc.L*5/6));m.R=Math.max(1,Math.round(G.sc.R*5/6));m.S=Math.max(1,Math.round(G.sc.S*5/3))}c.mocks.push(m);if(c.mocks.length>40)c.mocks=c.mocks.slice(-40)}if(G.mode==='daily'){c.days=c.days||[];var dk=dateKey();if(!c.days.some(function(x){return x.d===dk&&x.lv===LV.id}))c.days.push({d:dk,w:isoWeek(new Date()),lv:LV.id});if(c.days.length>400)c.days=c.days.slice(-400);G.readyAfter=readiness()}var good=G.mode==='mock'||G.mode==='daily'||tot>=Math.ceil(G.seq.length*0.6);if(good)G.starGiven=giveStar();persist();speak(good?'Great job!':'Good try!')}
@@ -729,7 +733,7 @@ function rCamSession(){
   var si=G.seq[G.i];h+='<div class="label">'+(si&&typeof si==='object'?(G.mode==='daily'?'Séance du jour · ':'')+esc(si.lab):(label[q.sk]||''))+' · '+esc(LV.short)+'</div><div class="fred" style="font-size:19px">'+esc(q.title)+'</div>';
   h+=renderQ(q,{ans:G.ans,picked:G.picked,sel:G.sel,help:G.help,exam:false});
   if(G.ans){
-    if(['speak','write','colour','free'].indexOf(q.type)<0)h+='<div class="card '+(G.ans.ok?'ok':'ko')+'" style="text-align:center;font-weight:800">'+(G.ans.ok?'✓ Well done!':'✗ Pas cette fois')+((q.def||q.type==='mc')&&!G.ans.ok?' · bonne réponse : <b>'+esc(q.type==='mc'?q.choices[q.ans]:q.choices[q.ans])+'</b>':'')+'</div>';
+    if(['speak','write','colour','free'].indexOf(q.type)<0)h+='<div class="card '+(G.ans.ok?'ok':'ko')+'" style="text-align:center;font-weight:800">'+(G.ans.ok?'✓ '+esc(G.ans.word||'Well done!'):'✗ Pas cette fois')+((q.def||q.type==='mc')&&!G.ans.ok?' · bonne réponse : <b>'+esc(q.type==='mc'?q.choices[q.ans]:q.choices[q.ans])+'</b>':'')+'</div>';
     if(q.rule&&FICHES[q.rule])h+='<button class="btn '+(G.ans.ok?'ghost':'coral')+' full" data-act="fiche" data-id="'+q.rule+'">📘 Fiche : '+esc(FICHES[q.rule].t)+'</button>';
     h+='<button class="btn blue full" data-act="cq-next">'+(G.i+1>=G.seq.length?'Voir les résultats':'Question suivante →')+'</button>';
   }
@@ -831,6 +835,29 @@ function rAutoCard(compact){
   h+='<div class="label" style="margin-top:10px">'+ws+' séance'+(ws>1?'s':'')+' cette semaine · objectif 5</div></div>';
   return h;
 }
+
+// ---------- visual themes per learner ----------
+var LOOKS=[
+{id:'classic',n:'Classique',e:'⭐',deco:'',font:'',v:{}},
+{id:'magic',n:'École de magie',e:'🪄',deco:'🪄 ✨ 🦉 📜 🔮',title:'English Magic Academy',sub:'Chaque mot appris est un nouveau sort',font:'Cinzel:wght@700',ff:'Cinzel',bg:['#231a45','#4b2a7a'],v:{paper:'#F6F2FF',ink:'#2A1F4A',sand:'#EEE6FB',line:'#E0D6F3',coral:'#7B3FA0',sun:'#E0B23A',teal:'#2F6B5E',blue:'#3B3F8C',muted:'#53496E',sunInk:'#7A5A00'},ok:['Magical!','Brilliant spell!','Well done, young wizard!']},
+{id:'witch',n:'Sorcière',e:'🧹',deco:'🧙‍♀️ 🧹 🐈‍⬛ 🌙 🎃',title:'The Witch’s English Book',sub:'Potions, chaudrons et mots magiques',font:'Henny+Penny',ff:'Henny Penny',bg:['#2b1d38','#5e2b7e'],v:{paper:'#F5F7EE',ink:'#2B2433',sand:'#ECEBDD',line:'#DEDCCB',coral:'#5E2B7E',sun:'#F28C28',teal:'#3E7B3A',blue:'#4A3A7A',muted:'#4F4A57',sunInk:'#8A4A00'},ok:['Spell-tastic!','Wicked good!','What a clever witch!']},
+{id:'space',n:'Galaxie',e:'🚀',deco:'🚀 🪐 ⭐ 👽 🛸',title:'English Space Mission',sub:'Destination : les étoiles',font:'Orbitron:wght@700',ff:'Orbitron',bg:['#0b1026','#2b347a'],v:{paper:'#EEF2FA',ink:'#141B33',sand:'#E3E8F5',line:'#D3DBEE',coral:'#D8462F',sun:'#F5B800',teal:'#1E8C9A',blue:'#3550C8',muted:'#45506E',sunInk:'#7A5A00'},ok:['Out of this world!','Stellar!','Great job, captain!']},
+{id:'pirate',n:'Pirates',e:'🏴‍☠️',deco:'🏴‍☠️ ⚓ 🦜 🗺️ 💰',title:'English Treasure Hunt',sub:'Chaque bonne réponse est un trésor',font:'Pirata+One',ff:'Pirata One',bg:['#3a2a1c','#7a5230'],v:{paper:'#FBF4E6',ink:'#2B2118',sand:'#F1E6CF',line:'#E6D7B8',coral:'#B33A2A',sun:'#D9A43A',teal:'#1F6F78',blue:'#234E7A',muted:'#5A4A3A',sunInk:'#7A5200'},ok:['Arr, well done!','Treasure found!','Great job, matey!']},
+{id:'dino',n:'Dinosaures',e:'🦖',deco:'🦕 🦖 🌋 🌿 🥚',title:'English Dino Park',sub:'Rugir de plaisir en anglais',font:'Luckiest+Guy',ff:'Luckiest Guy',bg:['#24422a','#4e7a34'],v:{paper:'#F1F7EA',ink:'#1F2E1A',sand:'#E4EED8',line:'#D2E0C2',coral:'#C2552A',sun:'#E8B53A',teal:'#2E7D4F',blue:'#3A6B8C',muted:'#465A3E',sunInk:'#6E5200'},ok:['Roar-some!','Dino-mite!','You’re a T-rex star!']},
+{id:'castle',n:'Château et licornes',e:'🦄',deco:'🏰 🦄 👑 🌈 ✨',title:'The Royal English Castle',sub:'Une couronne pour chaque progrès',font:'Fredoka:wght@600',ff:'Fredoka',bg:['#6a2f5a','#b4588a'],v:{paper:'#FFF4F8',ink:'#3A1F35',sand:'#F8E6EE',line:'#EED3DF',coral:'#B8346F',sun:'#E9B949',teal:'#2F8A80',blue:'#6A4FB0',muted:'#62475C',sunInk:'#7A5800'},ok:['Royal job!','Magnificent!','Well done, your majesty!']},
+{id:'foot',n:'Football',e:'⚽',deco:'⚽ 🏆 🥅 👟 🎽',title:'English Champions League',sub:'Marquer des buts en anglais',font:'Bebas+Neue',ff:'Bebas Neue',bg:['#0f4d24','#1e7a3e'],v:{paper:'#F0F7F0',ink:'#14281A',sand:'#E2EFE2',line:'#CFE3D1',coral:'#C9302A',sun:'#F2C230',teal:'#1E7A3E',blue:'#1F4E9E',muted:'#3F5845',sunInk:'#6E5600'},ok:['Goal!','What a shot!','Champion!']},
+{id:'ocean',n:'Océan',e:'🐬',deco:'🐬 🐠 🐙 🌊 🐚',title:'English Ocean Dive',sub:'Plonger dans l’anglais',font:'Fredoka:wght@600',ff:'Fredoka',bg:['#0e3d5a','#1f7aa0'],v:{paper:'#EEF8FB',ink:'#0F2A3A',sand:'#E0F0F5',line:'#CCE4EC',coral:'#D8573C',sun:'#F2B33D',teal:'#127F7F',blue:'#1F5FA8',muted:'#3F5966',sunInk:'#7A5600'},ok:['Fin-tastic!','Splash! Great job!','You’re a star fish!']}
+];
+var DEF_VARS={paper:'#FFFDF7',ink:'#1F2A44',sand:'#F3EEE2',line:'#E5DCC8',coral:'#C94F2C',sun:'#F2B33D',teal:'#217A70',blue:'#2F5D9E',muted:'#4A5468',sunInk:'#8A5A00'};
+var loadedFonts={};
+function curLook(){var p=S.people.filter(function(x){return x.id===camWhoId()})[0];var id=p&&p.look||'classic';return LOOKS.filter(function(l){return l.id===id})[0]||LOOKS[0]}
+function lookPattern(l){if(!l.deco)return 'none';var em=l.deco.split(' ');var svg='<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><g opacity="0.09" font-size="30">'+em.map(function(e,i){return '<text x="'+(10+(i%3)*58)+'" y="'+(40+Math.floor(i/3)*70+(i%2)*28)+'">'+e+'</text>'}).join('')+'</g></svg>';return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")'}
+var appliedLook=null;
+function applyLook(){var l=curLook();if(appliedLook===l.id)return;appliedLook=l.id;var r=document.documentElement.style,v=Object.assign({},DEF_VARS,l.v);for(var k in v)r.setProperty('--'+k,v[k]);r.setProperty('--hfont',l.ff?'"'+l.ff+'"':'Fredoka');document.body.style.background=v.paper;document.body.style.backgroundImage=lookPattern(l);document.body.style.backgroundAttachment='fixed';if(l.font&&!loadedFonts[l.font]){loadedFonts[l.font]=1;try{var ln=document.createElement('link');ln.rel='stylesheet';ln.href='https://fonts.googleapis.com/css2?family='+l.font+'&display=swap';document.head.appendChild(ln)}catch(e){}}}
+function headerHtml(){var l=curLook(),who=camWho();if(l.id==='classic')return '<header class="top"><div><h1>'+esc(who.lookTitle||'English en famille')+'</h1><div class="sub">10 minutes par jour, pour le plaisir</div></div><button class="chip" data-act="look" aria-label="Changer le thème">🎨</button></header>';
+  return '<header class="top themed" style="background:linear-gradient(135deg,'+l.bg[0]+','+l.bg[1]+')"><div><div class="deco" aria-hidden="true">'+l.deco+'</div><h1>'+esc(who.lookTitle||l.title)+'</h1><div class="sub">'+esc(who.name)+' · '+esc(l.sub)+'</div></div><button class="chip" data-act="look" aria-label="Changer le thème" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)">🎨</button></header>'}
+function okWord(){var l=curLook();return l.ok?rnd(l.ok):rnd(['Well done!','Yes! Great!','Very good!'])}
+function rLookModal(){var who=camWho(),cur=curLook().id;return '<div class="modal-bg"><div class="modal" role="dialog" aria-label="Choisir un thème"><div class="label">🎨 Thème de '+esc(who.name)+'</div><p class="muted" style="margin:0;font-size:13px;font-weight:700">Le thème change automatiquement quand '+esc(who.name)+' est sélectionné(e) comme candidat.</p><div class="grid2">'+LOOKS.map(function(l){var bg=l.bg?'linear-gradient(135deg,'+l.bg[0]+','+l.bg[1]+')':'#FFFDF7';var fg=l.bg?'#fff':'#1F2A44';return '<button data-act="look-set" data-id="'+l.id+'" style="border:3px solid '+(l.id===cur?'var(--ink)':'transparent')+';border-radius:16px;padding:14px 8px;background:'+bg+';color:'+fg+';min-height:92px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 0 0 1px var(--line)"><span style="font-size:30px">'+l.e+'</span><b style="font-size:14px">'+esc(l.n)+'</b>'+(l.id===cur?'<span style="font-size:11px;font-weight:800">✓ actuel</span>':'')+'</button>'}).join('')+'</div><form id="lookform" class="stack" style="gap:6px"><label class="field">Titre de l\u2019app pour '+esc(who.name)+' (facultatif)<input name="title" value="'+esc(who.lookTitle||'')+'" maxlength="40" placeholder="'+esc(curLook().title||'English en famille')+'"></label><button class="btn teal" type="submit">Enregistrer le titre</button></form><button class="btn ghost full" data-act="close">Fermer</button></div></div>'}
 
 // ---------- view state ----------
 var TABS=[{id:'aujourdhui',l:'Aujourd’hui',i:'☀️'},{id:'mots',l:'Mots',i:'🔤'},{id:'jeux',l:'Jeux',i:'🎲'},{id:'etoiles',l:'Étoiles',i:'⭐'},{id:'cambridge',l:'Cambridge',i:'🎓'}];
@@ -1000,11 +1027,12 @@ function rStars(){
 
 function rModal(){
   if(!modal)return '';
+  if(modal.kind==='look')return rLookModal();
   if(modal.kind==='fiche'){var fi=FICHES[modal.id];if(!fi)return '';var nr=ruleRows(modal.id).length;return '<div class="modal-bg"><div class="modal" role="dialog" aria-label="Fiche de grammaire"><div class="label">📘 Fiche · '+esc(CAM_LEVELS[fi.lv].short)+'</div><h2 style="font-size:22px">'+esc(fi.t)+'</h2><p style="white-space:pre-line;margin:0;font-size:15px;line-height:1.55;font-weight:600">'+esc(fi.x)+'</p><div class="label">Exemples</div><div class="stack">'+fi.ex.map(function(e){return phraseBtn([e])}).join('')+'</div>'+(nr?'<button class="btn blue full" data-act="fiche-train" data-id="'+modal.id+'">S\u2019entraîner sur cette règle</button>':'')+'<button class="btn ghost full" data-act="close">Fermer</button></div></div>'}
   if(modal.kind==='advent'){var a=ADVENT[modal.n-1];return '<div class="modal-bg"><div class="modal" role="dialog" style="text-align:center"><div class="label">'+modal.n+' December</div><div style="font-size:72px;line-height:1.1" aria-hidden="true">'+a[0]+'</div><div class="fred" style="font-size:30px">'+esc(a[1])+'</div><div class="muted" style="font-weight:700">'+esc(a[2])+'</div>'+phraseBtn([a[3]])+'<button class="btn teal full" data-act="close">Merry Christmas! 🎄</button></div></div>'}
   if(modal.kind==='settings'){
     var h='<div class="modal-bg"><form class="modal" id="setform"><h2 style="font-size:22px">Réglages</h2>';
-    S.people.forEach(function(p,i){h+='<label class="field">Membre '+(i+1)+'<input name="n'+i+'" value="'+esc(p.name)+'" maxlength="16"></label>'});
+    S.people.forEach(function(p,i){h+='<div class="row" style="gap:8px;align-items:flex-end"><label class="field" style="flex:1">Membre '+(i+1)+'<input name="n'+i+'" value="'+esc(p.name)+'" maxlength="16"></label><label class="field" style="width:46%">Thème<select name="t'+i+'" style="font:inherit;font-size:15px;padding:10px;border:2px solid var(--line);border-radius:12px">'+LOOKS.map(function(l){return '<option value="'+l.id+'"'+((p.look||'classic')===l.id?' selected':'')+'>'+l.e+' '+esc(l.n)+'</option>'}).join('')+'</select></label></div>'});
     h+='<label class="field">Objectif d’étoiles pour la famille<input name="goal" type="number" min="1" max="99" value="'+(S.goal||20)+'"></label>';
     h+='<label class="field">Récompense<input name="reward" value="'+esc(S.reward||'')+'" maxlength="60"></label>';
     h+='<label class="row" style="font-weight:700;font-size:14px;gap:10px"><input type="checkbox" name="xmas" style="width:22px;height:22px"'+(S.xmasEarly?' checked':'')+'> Activer le pack Noël maintenant (aperçu)</label>';
@@ -1018,7 +1046,8 @@ function rModal(){
 var root=document.getElementById('root');
 function render(){
   var t=curTab(),body=t==='mots'?rWords():t==='jeux'?rGames():t==='etoiles'?rStars():t==='cambridge'?rCam():rToday();
-  root.innerHTML='<header class="top"><div><h1>English en famille</h1><div class="sub">10 minutes par jour, pour le plaisir</div></div></header><main>'+body+'</main><nav aria-label="Sections"><div class="in">'+TABS.map(function(x){return '<button class="'+(x.id===t?'on':'')+'" data-act="tab" data-tab="'+x.id+'"'+(x.id===t?' aria-current="page"':'')+'><span class="i" aria-hidden="true">'+x.i+'</span>'+esc(x.l)+'</button>'}).join('')+'</div></nav>'+rModal();
+  applyLook();
+  root.innerHTML=headerHtml()+'<main>'+body+'</main><nav aria-label="Sections"><div class="in">'+TABS.map(function(x){return '<button class="'+(x.id===t?'on':'')+'" data-act="tab" data-tab="'+x.id+'"'+(x.id===t?' aria-current="page"':'')+'><span class="i" aria-hidden="true">'+x.i+'</span>'+esc(x.l)+'</button>'}).join('')+'</div></nav>'+rModal();
 }
 
 // ---------- games ----------
@@ -1085,6 +1114,8 @@ var ACT={
   'cq-free':function(){var t=document.getElementById('camtxt'),v=t?t.value:'';if(!wordCount(v)){toast('Écrivez d’abord votre texte');return}G.freeText=v;G.freeDone=true;render()},
   'cq-rate':function(el){var ok=el.dataset.v==='1';if(G&&G.kind==='exam'){examRespond(ok,true);return}if(!G||G.ans)return;camRecord(ok);speak(ok?'Very good!':'Let’s try again later.');render()},
   'cq-next':function(){if(G&&G.kind==='cam')camNext()},
+  look:function(){modal={kind:'look'};render()},
+  'look-set':function(el){var p=camWho();p.look=el.dataset.id;appliedLook=null;modal=null;persist();render();toast('Thème de '+p.name+' : '+curLook().n)},
   'cam-fiches':function(){G={kind:'fiches'};render();window.scrollTo(0,0)},
   fiche:function(el){modal={kind:'fiche',id:el.dataset.id};render()},
   'fiche-train':function(el){var id=el.dataset.id;modal=null;stopExamTimer();camStart('GR',id)},
@@ -1109,9 +1140,10 @@ var ACT={
 root.addEventListener('click',function(e){var el=e.target.closest('[data-act]');if(!el)return;var f=ACT[el.dataset.act];if(f){e.preventDefault();f(el)}});
 root.addEventListener('submit',function(e){
   e.preventDefault();var f=e.target;
+  if(f.id==='lookform'){var pw=camWho();pw.lookTitle=(f.elements.title.value||'').trim().slice(0,40);modal=null;persist();render();toast('Titre enregistré');return}
   if(f.id==='camform'){var v=(document.getElementById('camin').value||'').trim();if(!v)return;if(G&&G.kind==='exam'){examRespond(v,true);return}if(!G||G.ans)return;var q=G.q;camRecord(evalQ(q,v));G.ans.v=v;render();return}
   if(f.id!=='setform')return;
-  S.people.forEach(function(p,i){var v=(f.elements['n'+i].value||'').trim();if(v)p.name=v.slice(0,16)});
+  S.people.forEach(function(p,i){var v=(f.elements['n'+i].value||'').trim();if(v)p.name=v.slice(0,16);var t=f.elements['t'+i];if(t)p.look=t.value});appliedLook=null;
   var g=parseInt(f.elements.goal.value,10);if(g>0&&g<100)S.goal=g;
   S.reward=(f.elements.reward.value||'').trim().slice(0,60);S.named=true;S.xmasEarly=!!f.elements.xmas.checked;
   modal=null;persist();render();toast('Réglages enregistrés');
